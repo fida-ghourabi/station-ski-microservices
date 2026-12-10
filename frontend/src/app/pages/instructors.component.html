@@ -1,0 +1,98 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">ÉQUIPE PÉDAGOGIQUE</p>
+    <h1>Moniteurs</h1>
+    <p class="page-description">Créez un moniteur, recherchez-le par identifiant et gérez son statut d’activité.</p>
+  </div>
+</section>
+
+<section class="instructor-grid">
+  <article class="panel">
+    <div class="panel-heading"><div><p class="eyebrow">NOUVEAU PROFIL</p><h2>Ajouter un moniteur</h2></div></div>
+    <p class="section-copy">Le service Moniteurs expose la création et la recherche par identifiant, mais pas de route de liste générale.</p>
+    @if (createSuccess) { <div class="notice notice-success" role="status">{{ createSuccess }}</div> }
+    @if (createError) { <div class="notice notice-error" role="alert"><strong>Création impossible</strong><span>{{ createError }}</span></div> }
+    <form #createForm="ngForm" (ngSubmit)="createInstructor(createForm.valid === true)" class="form-grid">
+      <label class="field field-wide">Nom complet
+        <input name="fullName" [(ngModel)]="fullName" required minlength="2" maxlength="120" placeholder="Ex. Nadia Exemple">
+      </label>
+      <button class="button button-primary field-wide" type="submit" [disabled]="createForm.invalid || creating">
+        {{ creating ? 'Création en cours…' : 'Créer le moniteur' }}
+      </button>
+    </form>
+    @if (createdInstructor) {
+      <div class="created-card">
+        <span class="metric-symbol symbol-violet">M</span>
+        <span><strong>{{ createdInstructor.fullName }}</strong><small>Identifiant #{{ createdInstructor.id }} · Moniteur actif</small></span>
+      </div>
+    }
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading"><div><p class="eyebrow">RECHERCHE</p><h2>Vérifier un moniteur</h2></div></div>
+    <p class="section-copy">Vérifiez qu’un identifiant existe et que le moniteur est actif avant de l’associer à un cours. Le service Cours effectue aussi cette vérification.</p>
+    <form #lookupForm="ngForm" (ngSubmit)="findInstructor(lookupForm.valid === true)" class="inline-form">
+      <label class="field">Identifiant du moniteur
+        <input name="lookupId" type="number" [(ngModel)]="lookupId" min="1" required placeholder="Ex. 2">
+      </label>
+      <button class="button button-secondary" type="submit" [disabled]="lookupForm.invalid || lookupLoading">
+        {{ lookupLoading ? 'Recherche…' : 'Rechercher' }}
+      </button>
+    </form>
+    @if (lookupError) { <div class="notice notice-error" role="alert">{{ lookupError }}</div> }
+    @if (statusError) { <div class="notice notice-error" role="alert"><strong>Modification impossible</strong><span>{{ statusError }}</span></div> }
+    @if (instructor) {
+      <div class="instructor-result">
+        <span class="metric-symbol" [class.symbol-green]="instructor.active" [class.symbol-gray]="!instructor.active">M</span>
+        <div class="instructor-result-copy"><strong>{{ instructor.fullName }}</strong><small>Moniteur #{{ instructor.id }}</small></div>
+        <span class="badge" [class.badge-muted]="!instructor.active">{{ instructor.active ? 'Actif' : 'Inactif' }}</span>
+        <button class="button button-small" type="button" (click)="toggleStatus()" [disabled]="statusSaving">
+          {{ statusSaving ? 'Mise à jour…' : instructor.active ? 'Désactiver' : 'Activer' }}
+        </button>
+      </div>
+    }
+  </article>
+</section>
+
+<article class="panel instructor-list-panel">
+  <div class="panel-heading">
+    <div><p class="eyebrow">ANNUAIRE</p><h2>Tous les moniteurs</h2></div>
+    <div class="heading-actions">
+      @if (!listError) { <span class="count-pill">{{ instructors.length }} moniteur(s)</span> }
+      <button class="button button-secondary" type="button" (click)="refreshInstructors()" [disabled]="listLoading">
+        {{ listLoading ? 'Chargement…' : 'Actualiser' }}
+      </button>
+    </div>
+  </div>
+  @if (listError) {
+    <div class="notice notice-error" role="alert">
+      <strong>Impossible de charger les moniteurs</strong><span>{{ listError }}</span>
+      <button class="button button-small" type="button" (click)="refreshInstructors()">Réessayer</button>
+    </div>
+  } @else if (listLoading) {
+    <p class="empty-state">Chargement des moniteurs…</p>
+  } @else if (instructors.length === 0) {
+    <p class="empty-state">Aucun moniteur n’est enregistré.</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <caption class="visually-hidden">Liste des moniteurs</caption>
+        <thead><tr><th>Identifiant</th><th>Nom complet</th><th>Statut</th><th>Action</th></tr></thead>
+        <tbody>
+          @for (item of instructors; track item.id) {
+            <tr>
+              <td>#{{ item.id }}</td>
+              <td><strong>{{ item.fullName }}</strong></td>
+              <td><span class="badge" [class.badge-muted]="!item.active">{{ item.active ? 'Actif' : 'Inactif' }}</span></td>
+              <td>
+                <button class="button button-small" type="button" (click)="lookupId = item.id; findInstructor(true)">
+                  Consulter
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</article>

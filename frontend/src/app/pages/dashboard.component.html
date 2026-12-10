@@ -1,0 +1,89 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">TABLEAU DE BORD</p>
+    <h1>Vue d’ensemble</h1>
+    <p class="page-description">Un aperçu des données réellement retournées par les microservices de la station.</p>
+  </div>
+  <button class="button button-secondary" type="button" (click)="refresh()" [disabled]="loadingCourses || loadingPistes">
+    {{ loadingCourses || loadingPistes ? 'Actualisation…' : 'Actualiser' }}
+  </button>
+</section>
+
+<section class="metric-grid" aria-label="Résumé de la station">
+  <article class="metric-card">
+    <span class="metric-symbol symbol-blue" aria-hidden="true">C</span>
+    <div><p>Cours</p><strong>{{ courses === null ? '—' : courses.length }}</strong></div>
+    <small>Modèle de lecture Cours</small>
+  </article>
+  <article class="metric-card">
+    <span class="metric-symbol symbol-green" aria-hidden="true">P</span>
+    <div><p>Pistes ouvertes</p><strong>{{ openPistes === null ? '—' : openPistes }}</strong></div>
+    <small>{{ pistes === null ? 'État non disponible' : 'sur ' + pistes.length + ' pistes' }}</small>
+  </article>
+  <article class="metric-card">
+    <span class="metric-symbol symbol-violet" aria-hidden="true">S</span>
+    <div><p>Services métier</p><strong>3</strong></div>
+    <small>Cours, Moniteurs et Pistes</small>
+  </article>
+</section>
+
+<section class="dashboard-grid">
+  <article class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">DERNIÈRE ACTIVITÉ</p><h2>Cours récents</h2></div>
+      <a class="text-link" routerLink="/courses">Voir les cours <span aria-hidden="true">→</span></a>
+    </div>
+    @if (coursesError) {
+      <div class="notice notice-error" role="alert">
+        <strong>Service Cours indisponible</strong><span>{{ coursesError }}</span>
+        <button class="text-button" type="button" (click)="loadCourses()">Réessayer</button>
+      </div>
+    } @else if (loadingCourses) {
+      <p class="empty-state">Chargement des cours…</p>
+    } @else if (courses?.length === 0) {
+      <p class="empty-state">Aucun cours n'a encore été créé.</p>
+    } @else if (courses) {
+      <div class="course-preview-list">
+        @for (course of courses.slice(0, 5); track course.courseId) {
+          <div class="course-preview">
+            <span class="course-avatar" aria-hidden="true">{{ course.name.charAt(0).toUpperCase() }}</span>
+            <div class="course-preview-name"><strong>{{ course.name }}</strong><small>Niveau {{ course.level }} · {{ course.support }}</small></div>
+            <span class="badge" [class.badge-muted]="course.archived">{{ course.archived ? 'Archivé' : 'Actif' }}</span>
+          </div>
+        }
+      </div>
+    }
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">CONDITIONS</p><h2>État des pistes</h2></div>
+      <a class="text-link" routerLink="/pistes">Gérer <span aria-hidden="true">→</span></a>
+    </div>
+    @if (pistesError) {
+      <div class="notice notice-error" role="alert">
+        <strong>Service Pistes indisponible</strong><span>{{ pistesError }}</span>
+        <button class="text-button" type="button" (click)="loadPistes()">Réessayer</button>
+      </div>
+    } @else if (loadingPistes) {
+      <p class="empty-state">Chargement des pistes…</p>
+    } @else if (pistes?.length === 0) {
+      <p class="empty-state">Aucune piste n'est enregistrée.</p>
+    } @else if (pistes) {
+      <div class="piste-preview-list">
+        @for (piste of pistes.slice(0, 5); track piste.id) {
+          <div class="piste-preview">
+            <span class="piste-dot" [class.piste-dot-closed]="!piste.open"></span>
+            <div><strong>{{ piste.name }}</strong><small>{{ piste.difficulty }} · {{ piste.lengthKm }} km</small></div>
+            <span class="status-text" [class.status-text-closed]="!piste.open">{{ piste.open ? 'Ouverte' : 'Fermée' }}</span>
+          </div>
+        }
+      </div>
+    }
+  </article>
+</section>
+
+<section class="quick-actions" aria-label="Raccourcis">
+  <a class="action-card" routerLink="/courses/new"><span class="action-icon">＋</span><span><strong>Créer un cours</strong><small>Choisir un moniteur et une piste ouverte</small></span><span class="action-arrow">→</span></a>
+  <a class="action-card" routerLink="/instructors"><span class="action-icon action-icon-violet">♙</span><span><strong>Gérer les moniteurs</strong><small>Ajouter ou vérifier un moniteur</small></span><span class="action-arrow">→</span></a>
+</section>

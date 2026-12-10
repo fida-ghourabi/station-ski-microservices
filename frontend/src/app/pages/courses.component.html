@@ -1,0 +1,148 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">OFFRE PÉDAGOGIQUE</p>
+    <h1>Cours</h1>
+    <p class="page-description">Consultez les cours enregistrés dans le modèle de lecture CQRS.</p>
+  </div>
+  <div class="heading-actions">
+    <button class="button button-secondary" type="button" (click)="refresh()" [disabled]="loading">
+      {{ loading ? 'Chargement…' : 'Actualiser' }}
+    </button>
+    <a class="button button-primary" routerLink="/courses/new">＋ Créer un cours</a>
+  </div>
+</section>
+
+@if (editSuccess) { <div class="notice notice-success" role="status">{{ editSuccess }}</div> }
+@if (actionSuccess) { <div class="notice notice-success" role="status">{{ actionSuccess }}</div> }
+@if (actionError) { <div class="notice notice-error" role="alert"><strong>Action impossible</strong><span>{{ actionError }}</span></div> }
+
+<article class="panel">
+  <div class="panel-heading">
+    <div><p class="eyebrow">LISTE ET RECHERCHE</p><h2>Tous les cours</h2></div>
+    <label class="search-field">
+      <span class="visually-hidden">Rechercher un cours</span>
+      <input type="search" [(ngModel)]="searchTerm" placeholder="Nom, identifiant, moniteur ou piste">
+    </label>
+    <label class="archived-filter">
+      <input type="checkbox" [(ngModel)]="showArchived">
+      Inclure les cours archivés
+    </label>
+    @if (!error) { <span class="count-pill">{{ filteredCourses.length }} affiché(s)</span> }
+  </div>
+  @if (error) {
+    <div class="notice notice-error" role="alert">
+      <strong>Impossible de charger les cours</strong>
+      <span>{{ error }}</span>
+      <button class="button button-small" type="button" (click)="refresh()">Réessayer</button>
+    </div>
+  } @else if (loading) {
+    <p class="empty-state">Connexion au service Cours…</p>
+  } @else if (courses.length === 0) {
+    <div class="empty-panel"><span class="empty-icon">▤</span><strong>Aucun cours pour le moment</strong><p>Créez un cours pour le voir apparaître ici.</p><a class="button button-primary" routerLink="/courses/new">Créer le premier cours</a></div>
+  } @else if (filteredCourses.length === 0) {
+    <p class="empty-state">
+      {{ searchTerm ? 'Aucun cours ne correspond à « ' + searchTerm + ' ».' : 'Aucun cours actif. Cochez « Inclure les cours archivés » pour afficher l’historique.' }}
+    </p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <caption class="visually-hidden">Liste des cours de la station</caption>
+        <thead><tr><th>Nom</th><th>Niveau</th><th>Type</th><th>Support</th><th>Prix</th><th>Moniteur</th><th>Piste</th><th>État</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (course of filteredCourses; track course.courseId) {
+            <tr>
+              <td><strong>{{ course.name }}</strong><small class="row-subtitle">{{ course.courseId }}</small></td>
+              <td>{{ course.level }}</td>
+              <td>{{ course.type }}</td>
+              <td>{{ course.support }}</td>
+              <td>{{ course.price | number:'1.2-2' }}</td>
+              <td>#{{ course.instructorId }}</td>
+              <td>{{ course.pisteId === null ? 'Ancienne référence' : '#' + course.pisteId }}</td>
+              <td><span class="badge" [class.badge-muted]="course.archived">{{ course.archived ? 'Archivé' : 'Actif' }}</span></td>
+              <td>
+                @if (!course.archived) {
+                  <div class="course-actions">
+                    <button class="button button-small" type="button" (click)="beginEdit(course)"
+                      [disabled]="referenceLoading || referenceError !== '' || archivingId !== null">
+                      Modifier
+                    </button>
+                    <button class="button button-small button-danger" type="button" (click)="archiveCourse(course)"
+                      [disabled]="archivingId !== null">
+                      {{ archivingId === course.courseId ? 'Archivage…' : 'Supprimer' }}
+                    </button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <p class="info-note">Après une création ou une modification, l’événement CQRS doit être projeté avant la mise à jour complète de la liste. « Supprimer » archive le cours dans CQRS afin de conserver son historique.</p>
+</article>
+
+@if (editingCourse && editDraft) {
+  <article #courseEditPanel class="panel form-panel course-edit-panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">MODIFICATION</p><h2>{{ editingCourse.name }}</h2></div>
+      <button class="button button-secondary" type="button" (click)="cancelEdit()">Fermer</button>
+    </div>
+    @if (referenceError) {
+      <div class="notice notice-error" role="alert">
+        <strong>Impossible de charger les choix de référence</strong><span>{{ referenceError }}</span>
+        <button class="button button-small" type="button" (click)="loadReferences()">Réessayer</button>
+      </div>
+    }
+    @if (editError) { <div class="notice notice-error" role="alert"><strong>Modification refusée</strong><span>{{ editError }}</span></div> }
+    <p class="section-copy">Le moniteur doit être actif et la piste ouverte. La modification passe par une commande CQRS.</p>
+    <form #editForm="ngForm" (ngSubmit)="saveCourse(editForm.valid === true)" class="form-grid">
+      <label class="field field-wide">Nom du cours
+        <input name="name" [(ngModel)]="editDraft.name" required maxlength="120">
+      </label>
+      <label class="field">Niveau
+        <input name="level" type="number" [(ngModel)]="editDraft.level" min="1" required>
+      </label>
+      <label class="field">Prix
+        <input name="price" type="number" [(ngModel)]="editDraft.price" min="0" step="0.01" required>
+      </label>
+      <label class="field">Type de cours
+        <select name="type" [(ngModel)]="editDraft.type" required>
+          <option value="INDIVIDUAL">Individuel</option>
+          <option value="COLLECTIVE_CHILDREN">Collectif enfants</option>
+          <option value="COLLECTIVE_ADULT">Collectif adultes</option>
+        </select>
+      </label>
+      <label class="field">Support
+        <select name="support" [(ngModel)]="editDraft.support" required>
+          <option value="SKI">Ski</option>
+          <option value="SNOWBOARD">Snowboard</option>
+        </select>
+      </label>
+      <label class="field">Moniteur actif
+        <select name="instructorId" [(ngModel)]="editDraft.instructorId" required>
+          <option [ngValue]="null" disabled>Choisir un moniteur actif</option>
+          @for (instructor of activeInstructors; track instructor.id) {
+            <option [ngValue]="instructor.id">{{ instructor.fullName }} · #{{ instructor.id }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">Piste ouverte
+        <select name="pisteId" [(ngModel)]="editDraft.pisteId" required>
+          <option [ngValue]="null" disabled>Choisir une piste ouverte</option>
+          @for (piste of openPistes; track piste.id) {
+            <option [ngValue]="piste.id">{{ piste.name }} · #{{ piste.id }}</option>
+          }
+        </select>
+      </label>
+      @if (referenceLoading) { <p class="field-hint field-wide">Chargement des moniteurs et pistes…</p> }
+      <div class="form-actions field-wide">
+        <button class="button button-secondary" type="button" (click)="cancelEdit()">Annuler</button>
+        <button class="button button-primary" type="submit"
+          [disabled]="editForm.invalid || editSaving || referenceLoading || referenceError !== '' || activeInstructors.length === 0 || openPistes.length === 0">
+          {{ editSaving ? 'Enregistrement…' : 'Enregistrer les modifications' }}
+        </button>
+      </div>
+    </form>
+  </article>
+}

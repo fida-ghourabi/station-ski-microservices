@@ -1,0 +1,81 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">OFFRE PÉDAGOGIQUE</p>
+    <h1>Créer un cours</h1>
+    <p class="page-description">Le service Cours vérifie côté serveur que le moniteur existe et que la piste est ouverte.</p>
+  </div>
+  <a class="button button-secondary" routerLink="/courses">← Retour aux cours</a>
+</section>
+
+@if (acceptedCourseId) {
+  <div class="notice notice-success" role="status">
+    <strong>Commande acceptée.</strong>
+    <span>Identifiant du cours : {{ acceptedCourseId }}. La liste CQRS peut nécessiter quelques secondes pour être mise à jour.</span>
+    <a class="text-link" routerLink="/courses">Consulter les cours</a>
+  </div>
+}
+@if (error) {
+  <div class="notice notice-error" role="alert"><strong>Le cours n'a pas été créé</strong><span>{{ error }}</span></div>
+}
+
+<article class="panel form-panel">
+  <div class="panel-heading">
+    <div><p class="eyebrow">NOUVEAU COURS</p><h2>Informations du cours</h2></div>
+  </div>
+
+  @if (pistesError) {
+    <div class="notice notice-error" role="alert">
+      <strong>Impossible de charger les pistes</strong><span>{{ pistesError }}</span>
+      <button class="button button-small" type="button" (click)="loadPistes()">Réessayer</button>
+    </div>
+  }
+
+  <form #courseForm="ngForm" (ngSubmit)="createCourse(courseForm.valid === true)" class="form-grid">
+    <label class="field field-wide">Nom du cours
+      <input name="name" [(ngModel)]="draft.name" required maxlength="120" placeholder="Ex. Ski débutant">
+    </label>
+    <label class="field">Niveau
+      <input name="level" type="number" [(ngModel)]="draft.level" min="1" required>
+    </label>
+    <label class="field">Prix
+      <input name="price" type="number" [(ngModel)]="draft.price" min="0" step="0.01" required>
+    </label>
+    <label class="field">Type de cours
+      <select name="type" [(ngModel)]="draft.type">
+        <option value="INDIVIDUAL">Individuel</option>
+        <option value="COLLECTIVE_CHILDREN">Collectif enfants</option>
+        <option value="COLLECTIVE_ADULT">Collectif adultes</option>
+      </select>
+    </label>
+    <label class="field">Support
+      <select name="support" [(ngModel)]="draft.support">
+        <option value="SKI">Ski</option>
+        <option value="SNOWBOARD">Snowboard</option>
+      </select>
+    </label>
+    <label class="field">Identifiant d’un moniteur actif
+      <input name="instructorId" type="number" [(ngModel)]="draft.instructorId" min="1" required placeholder="Ex. 2">
+      <small>Le service Moniteurs doit connaître cet identifiant et le moniteur doit être actif.</small>
+    </label>
+    <label class="field">Piste ouverte
+      <select name="pisteId" [(ngModel)]="draft.pisteId" required [disabled]="pistesLoading || pistesError !== ''">
+        <option [ngValue]="null" disabled>Choisir une piste ouverte</option>
+        @for (piste of openPistes; track piste.id) {
+          <option [ngValue]="piste.id">{{ piste.name }} · {{ piste.difficulty }} · #{{ piste.id }}</option>
+        }
+      </select>
+    </label>
+    @if (pistesLoading) {
+      <p class="field-hint field-wide">Chargement des pistes disponibles…</p>
+    } @else if (!pistesError && openPistes.length === 0) {
+      <p class="field-hint field-wide">Aucune piste n’est ouverte. Rendez-vous dans la rubrique Pistes pour en ouvrir une avant la création.</p>
+    }
+    <div class="form-actions field-wide">
+      <a class="button button-secondary" routerLink="/courses">Annuler</a>
+      <button class="button button-primary" type="submit"
+        [disabled]="courseForm.invalid || saving || pistesLoading || pistesError !== '' || openPistes.length === 0">
+        {{ saving ? 'Envoi en cours…' : 'Créer le cours' }}
+      </button>
+    </div>
+  </form>
+</article>

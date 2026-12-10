@@ -1,0 +1,84 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">TERRAIN</p>
+    <h1>Pistes</h1>
+    <p class="page-description">Consultez l’état réel des pistes. Un cours ne peut être créé que sur une piste ouverte.</p>
+  </div>
+  <button class="button button-secondary" type="button" (click)="refresh()" [disabled]="loading">
+    {{ loading ? 'Chargement…' : 'Actualiser' }}
+  </button>
+</section>
+
+<section class="metric-grid metric-grid-two">
+  <article class="metric-card"><span class="metric-symbol symbol-green" aria-hidden="true">↗</span><div><p>Pistes ouvertes</p><strong>{{ openCount }}</strong></div><small>Disponibles pour de nouveaux cours</small></article>
+  <article class="metric-card"><span class="metric-symbol symbol-gray" aria-hidden="true">⌁</span><div><p>Total des pistes</p><strong>{{ pistes.length }}</strong></div><small>Gérées par le service Pistes</small></article>
+</section>
+
+@if (success) { <div class="notice notice-success" role="status">{{ success }}</div> }
+@if (actionError) { <div class="notice notice-error" role="alert"><strong>Action sur la piste impossible</strong><span>{{ actionError }}</span></div> }
+
+<article class="panel form-panel piste-form-panel">
+  <div class="panel-heading"><div><p class="eyebrow">NOUVELLE PISTE</p><h2>Ajouter une piste</h2></div></div>
+  @if (createError) { <div class="notice notice-error" role="alert"><strong>Création impossible</strong><span>{{ createError }}</span></div> }
+  <form #pisteForm="ngForm" (ngSubmit)="createPiste(pisteForm.valid === true)" class="form-grid">
+    <label class="field field-wide">Nom
+      <input name="name" [(ngModel)]="draft.name" required maxlength="120" placeholder="Ex. Verte Nord">
+    </label>
+    <label class="field">Difficulté
+      <select name="difficulty" [(ngModel)]="draft.difficulty" required>
+        @for (difficulty of difficulties; track difficulty) {
+          <option [ngValue]="difficulty">{{ difficulty }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">Longueur (km)
+      <input name="lengthKm" type="number" [(ngModel)]="draft.lengthKm" min="0.01" max="9999.99" step="0.01" required>
+    </label>
+    <label class="field">Pente (%)
+      <input name="slopePercent" type="number" [(ngModel)]="draft.slopePercent" min="0" max="90" step="1" required>
+    </label>
+    <label class="field">État initial
+      <select name="open" [(ngModel)]="draft.open">
+        <option [ngValue]="true">Ouverte</option>
+        <option [ngValue]="false">Fermée</option>
+      </select>
+    </label>
+    <div class="form-actions field-wide">
+      <button class="button button-primary" type="submit" [disabled]="pisteForm.invalid || creating">
+        {{ creating ? 'Création en cours…' : 'Ajouter la piste' }}
+      </button>
+    </div>
+  </form>
+</article>
+
+<article class="panel">
+  <div class="panel-heading"><div><p class="eyebrow">EXPLOITATION</p><h2>État des pistes</h2></div></div>
+  @if (error) {
+    <div class="notice notice-error" role="alert"><strong>Service Pistes indisponible</strong><span>{{ error }}</span><button class="button button-small" type="button" (click)="refresh()">Réessayer</button></div>
+  } @else if (loading) {
+    <p class="empty-state">Connexion au service Pistes…</p>
+  } @else if (pistes.length === 0) {
+    <div class="empty-panel"><span class="empty-icon">⌁</span><strong>Aucune piste enregistrée</strong><p>Quand le service Pistes contiendra des données, elles apparaîtront ici.</p></div>
+  } @else {
+    <div class="piste-grid">
+      @for (piste of pistes; track piste.id) {
+        <article class="piste-card">
+          <div class="piste-illustration" [class.piste-illustration-closed]="!piste.open" aria-hidden="true">↗</div>
+          <div class="piste-details">
+            <div class="piste-title"><strong>{{ piste.name }}</strong><span class="badge" [class.badge-muted]="!piste.open">{{ piste.open ? 'Ouverte' : 'Fermée' }}</span></div>
+            <p>{{ piste.difficulty }} <span>·</span> {{ piste.lengthKm }} km <span>·</span> Pente {{ piste.slopePercent }}%</p>
+            <small>Identifiant #{{ piste.id }}</small>
+          </div>
+          <div class="piste-actions">
+            <button class="button button-small" type="button" (click)="toggle(piste)" [disabled]="savingId !== null || deletingId !== null">
+              {{ savingId === piste.id ? 'Mise à jour…' : piste.open ? 'Fermer' : 'Ouvrir' }}
+            </button>
+            <button class="button button-small button-danger" type="button" (click)="deletePiste(piste)" [disabled]="deletingId !== null || savingId !== null">
+              {{ deletingId === piste.id ? 'Suppression…' : 'Supprimer' }}
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</article>

@@ -1,0 +1,40 @@
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" routerLink="/dashboard" aria-label="Station Ski, tableau de bord">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span class="brand-copy"><strong>Station Ski</strong><small>Gestion des microservices</small></span>
+    </a>
+    <div class="topbar-right">
+      <span class="environment-pill"><span class="environment-dot"></span>Environnement local</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <p class="nav-caption">ESPACE DE GESTION</p>
+      <nav aria-label="Navigation principale">
+        <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+          <span class="nav-icon" aria-hidden="true">⌂</span>Vue d'ensemble
+        </a>
+        <a routerLink="/courses" routerLinkActive="active">
+          <span class="nav-icon" aria-hidden="true">▤</span>Cours
+        </a>
+        <a routerLink="/pistes" routerLinkActive="active">
+          <span class="nav-icon" aria-hidden="true">⌁</span>Pistes
+        </a>
+        <a routerLink="/instructors" routerLinkActive="active">
+          <span class="nav-icon" aria-hidden="true">♙</span>Moniteurs
+        </a>
+      </nav>
+      <div class="sidebar-note">
+        <span class="note-icon" aria-hidden="true">i</span>
+        <p>Chaque rubrique communique avec son microservice via l'API Gateway.</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <router-outlet />
+      <footer class="footer">Station Ski <span>·</span> Interface Angular des microservices</footer>
+    </main>
+  </div>
+</div>
