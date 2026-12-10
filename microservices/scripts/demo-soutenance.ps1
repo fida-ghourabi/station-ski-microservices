@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Net.Http
-$script:ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$script:ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $script:ComposeFile = Join-Path $script:ProjectRoot 'docker-compose.yml'
 $script:GatewayUrl = 'http://localhost:8080'
 $script:Headers = @{}

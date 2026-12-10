@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Net.Http
-$script:ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$script:ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $script:ComposeFile = Join-Path $script:ProjectRoot 'docker-compose.yml'
 $script:GatewayUrl = 'http://localhost:8080'
 $script:InstructorContainerId = $null
@@ -405,7 +405,7 @@ try {
     Wait-PresentationStep -StepName '3/5 - réponses distantes invalides (tests automatisés)'
     Push-Location $script:ProjectRoot
     try {
-        & mvn -f (Join-Path $script:ProjectRoot 'pom.xml') -pl course-service `
+        & mvn -f (Join-Path $script:ProjectRoot 'pom.xml') -pl microservices/course-service `
             '-Dtest=CourseControllerRemoteFailureTest,InstructorVerificationServiceTest,PisteVerificationServiceTest' test
         if ($LASTEXITCODE -ne 0) {
             throw 'Échec des tests de validation des réponses distantes.'

@@ -6,6 +6,12 @@ Le professeur autorise à réutiliser et enrichir les applications Spring Boot d
 
 Pour le démarrage pas à pas, les vérifications, les scénarios de démonstration et la soutenance, consulte [GUIDE_SOUTENANCE.md](./GUIDE_SOUTENANCE.md).
 
+## Organisation du dépôt
+
+- `front/` contient l’interface Angular.
+- `microservices/` regroupe les six applications Spring Boot, leurs fichiers de configuration, les scripts, les fichiers MySQL, les outils d’observabilité et la collection Postman.
+- La racine contient le POM Maven parent, Dockerfile, Docker Compose, la configuration SonarQube et les guides du projet.
+
 ## 1. Ce que l'énoncé et la grille demandent
 
 L'énoncé demande : Config Server, Eureka, un API Gateway, des services autonomes, une communication REST, une base indépendante par service, Swagger/Postman, résilience Resilience4j, Micrometer/Prometheus/Grafana, Zipkin, équilibrage de charge, CQRS/Axon et des tests.
@@ -26,7 +32,7 @@ Une note complète ne peut pas être garantie : l'évaluation dépend aussi de l
 
 - **Monolithe** : plusieurs domaines métiers vivent dans la même application. Le backend historique reste dans l'ancien projet DevOps et n'est pas modifié.
 - **Microservice** : une application séparée, avec une responsabilité et des données qui lui appartiennent.
-- **Config Server** : distribue les réglages des applications depuis `config-repo/`; on évite de copier les mêmes paramètres dans chaque service.
+- **Config Server** : distribue les réglages des applications depuis `microservices/config-repo/`; on évite de copier les mêmes paramètres dans chaque service.
 - **Eureka** : annuaire. Les applications s'y enregistrent sous un nom ; les autres les trouvent sans coder leur adresse IP.
 - **API Gateway** : point d'entrée HTTP de la démonstration. Elle choisit le service cible et vérifie l'en-tête `X-API-Key`.
 - **Communication synchrone** : avant d'accepter un cours, `course-service` attend la réponse HTTP de `instructor-service` et de `piste-service`.
@@ -62,7 +68,7 @@ Le projet contient **3 microservices métier**, donc il respecte le minimum dema
 5. **E — Implémenter les fonctionnalités REST.** Moniteur et Pistes fournissent des opérations CRUD contrôlées par leurs services et repositories Spring Data JPA. Une piste exige un nom unique, une difficulté connue, une longueur positive et une pente entre 0 et 90 ; son état `open` indique si elle est ouverte. Les erreurs sont retournées avec un code HTTP explicite.
 6. **F — Ajouter CQRS/Axon au domaine Cours.** `CourseController` envoie des commandes à `CourseAggregate`. L’Aggregate contrôle les règles et publie des événements stockés par Axon Server. `CourseProjection` transforme ces événements en lignes de `course_db`; `CourseQueryHandler` lit ces lignes pour répondre aux requêtes. Le chemin de lecture est séparé du chemin qui modifie les cours.
 7. **G — Faire communiquer les services.** Avant d’accepter un cours, `course-service` appelle `instructor-service` et `piste-service` en REST avec Feign. Le cours stocke uniquement `instructorId` et `pisteId`. Il ne copie pas les tables distantes et ne crée pas de clé étrangère SQL entre les bases : chaque service reste propriétaire de ses données.
-8. **H — Découvrir les services et centraliser leur configuration.** Chaque application métier s’enregistre dans Eureka. La Gateway et Feign demandent un nom de service à Eureka plutôt que de coder une adresse IP. Config Server lit les fichiers de `config-repo/` et distribue les réglages par nom d’application.
+8. **H — Découvrir les services et centraliser leur configuration.** Chaque application métier s’enregistre dans Eureka. La Gateway et Feign demandent un nom de service à Eureka plutôt que de coder une adresse IP. Config Server lit les fichiers de `microservices/config-repo/` et distribue les réglages par nom d’application.
 9. **I — Exposer un point d’entrée commun.** La Gateway reçoit les routes `/api/courses/**`, `/api/instructors/**` et `/api/pistes/**`, puis transmet chaque requête à la bonne application. Pour les routes métier, le filtre exige la clé de démonstration `X-API-Key`.
 10. **J — Prévoir les défaillances.** Les appels au moniteur et à la piste possèdent un délai d’attente, trois tentatives au total espacées de 500 ms, une limite de débit et un Circuit Breaker. Le fallback renvoie une erreur explicite si la vérification distante échoue. Une réponse distante incohérente renvoie `502`, une piste fermée `409` et une ressource absente `404` : aucun cours invalide n'est accepté.
 11. **K — Voir ce qui se passe.** Actuator et Micrometer publient santé et métriques ; Prometheus collecte ces mesures et Grafana les affiche. Sleuth et Zipkin aident à suivre le parcours d’un appel qui traverse plusieurs services.
@@ -98,7 +104,7 @@ Zipkin :9411      -> traces distribuées
 
 Les trois services ne partagent pas leurs tables : Cours possède `course_db`, Moniteur possède `instructor_db`, et Pistes possède `piste_db`. Ils tournent sur le même serveur MySQL local pour faciliter l'exercice, mais dans des schémas distincts avec des données et des responsabilités distinctes. Le cours conserve `pisteId` comme référence métier et demande au propriétaire Pistes si cette piste existe et est ouverte ; il n'y a pas de relation SQL/JPA entre les bases. En production, les identifiants locaux et clés de démonstration doivent être remplacés par des secrets gérés hors du dépôt.
 
-Le backend et l'interface Angular historiques restent dans l'ancien projet DevOps ; ils ne sont pas utilisés par ce déploiement et ne sont pas modifiés. Une nouvelle interface Angular autonome est fournie dans `frontend/` et communique uniquement avec la Gateway de ce dépôt. Elle comporte une vue d'ensemble, une recherche et une modification complète des cours, leur archivage via la commande CQRS, l'ajout/la fermeture/la suppression des pistes, ainsi qu'un annuaire consultable des moniteurs avec gestion de leur statut. Le formulaire de création de cours possède sa propre page. Le parcours s'exécute séparément avec ses propres services, schémas de base de données et configuration, afin de préserver intégralement le projet DevOps.
+Le backend et l'interface Angular historiques restent dans l'ancien projet DevOps ; ils ne sont pas utilisés par ce déploiement et ne sont pas modifiés. Une nouvelle interface Angular autonome est fournie dans `front/` et communique uniquement avec la Gateway de ce dépôt. Elle comporte une vue d'ensemble, une recherche et une modification complète des cours, leur archivage via la commande CQRS, l'ajout/la fermeture/la suppression des pistes, ainsi qu'un annuaire consultable des moniteurs avec gestion de leur statut. Le formulaire de création de cours possède sa propre page. Le parcours s'exécute séparément avec ses propres services, schémas de base de données et configuration, afin de préserver intégralement le projet DevOps.
 
 ## 4. Démarrer sous Windows
 
@@ -112,7 +118,7 @@ docker compose ps
 
 Le premier démarrage construit les six applications Spring Boot, l'interface Angular et télécharge les images Docker : il peut prendre plusieurs minutes. L'interface est disponible à http://localhost:4201. La navigation comprend **Vue d'ensemble**, **Cours**, **Pistes** et **Moniteurs** ; le formulaire de création de cours possède sa propre page. `docker compose ps` doit afficher les services applicatifs et `frontend` en état `healthy` (Axon Server, Prometheus, Grafana et Zipkin peuvent apparaître `running`, sans healthcheck Compose). SonarQube est optionnel et se lance séparément avec le profil `quality`.
 
-Le fichier `mysql/init/01-databases.sql` crée les trois schémas lors de la toute première initialisation du volume MySQL. Si tu avais déjà lancé une ancienne version de ce Compose, MySQL ne rejoue pas automatiquement ce fichier : avec les valeurs locales par défaut, ajoute seulement le nouveau schéma et ses droits avec :
+Le fichier `microservices/mysql/init/01-databases.sql` crée les trois schémas lors de la toute première initialisation du volume MySQL. Si tu avais déjà lancé une ancienne version de ce Compose, MySQL ne rejoue pas automatiquement ce fichier : avec les valeurs locales par défaut, ajoute seulement le nouveau schéma et ses droits avec :
 
 ```powershell
 docker compose exec -T mysql mysql -uroot -plocal-root-only -e "CREATE DATABASE IF NOT EXISTS piste_db; GRANT ALL PRIVILEGES ON piste_db.* TO 'station'@'%'; FLUSH PRIVILEGES;"
@@ -134,7 +140,7 @@ Pages utiles :
 
 Les mots de passe et la clé par défaut dans `.env.example` sont **uniquement des valeurs de démonstration locales**. Ne les réutilisez pas sur un serveur ou dans un vrai environnement.
 
-Pour tester avec Postman, importe la collection [station-ski-microservices.postman_collection.json](./postman/station-ski-microservices.postman_collection.json). Elle contient des variables pour l'URL de Gateway et sa clé, ainsi que des vérifications pour les trois APIs. Exécute les requêtes dans l'ordre des dossiers pour que les identifiants générés soient enregistrés automatiquement. Pour la lecture CQRS après création, attends un court instant et relance la requête GET si la projection n'est pas encore prête.
+Pour tester avec Postman, importe la collection [station-ski-microservices.postman_collection.json](./microservices/postman/station-ski-microservices.postman_collection.json). Elle contient des variables pour l'URL de Gateway et sa clé, ainsi que des vérifications pour les trois APIs. Exécute les requêtes dans l'ordre des dossiers pour que les identifiants générés soient enregistrés automatiquement. Pour la lecture CQRS après création, attends un court instant et relance la requête GET si la projection n'est pas encore prête.
 
 ## 5. Parcours de démonstration, étape par étape
 
@@ -305,7 +311,7 @@ Sans `X-API-Key`, la Gateway renvoie `401 Unauthorized`. Swagger/OpenAPI reste c
 
 ## 6. Scénarios de résilience et d'équilibrage
 
-Les réglages sont dans `config-repo/course-service.yml` :
+Les réglages sont dans `microservices/config-repo/course-service.yml` :
 
 - Retry : jusqu'à 3 réessais après l'appel initial, avec 500 ms entre chaque réessai.
 - Rate Limiter : maximum 5 appels sur la fenêtre d'une seconde.
@@ -374,7 +380,7 @@ L'identifiant `instance` aide à voir quelle réplique répond. L'équilibrage u
 Pour lancer les cinq démonstrations de résilience, démarre d'abord Compose puis exécute :
 
 ```powershell
-.\scripts\demo-resilience.ps1 -PasAPas
+.\microservices\scripts\demo-resilience.ps1 -PasAPas
 ```
 
 Le mode interactif attend Entrée avant chaque incident et, pour les pannes de conteneur, avant leur remise en état. Il compare le code HTTP et la durée observés pendant la panne avec le résultat après récupération. Le scénario de réponse distante incorrecte exécute des tests ciblés qui simulent un payload mal formé ou incohérent; les autres scénarios injectent temporairement de vraies pannes locales. Le script tente de restaurer les services modifiés et ne supprime aucun volume. Sans pauses, retire `-PasAPas`.
@@ -382,12 +388,12 @@ Le mode interactif attend Entrée avant chaque incident et, pour les pannes de c
 Pour une démonstration rapide du parcours CQRS, du Load Balancer et des politiques Retry/Rate Limiter/Circuit Breaker, utilise le script séparé :
 
 ```powershell
-.\scripts\demo-soutenance.ps1 -PasAPas
+.\microservices\scripts\demo-soutenance.ps1 -PasAPas
 ```
 
-`-PasAPas` affiche l'action et la preuve de chaque étape et attend Entrée pour continuer; c'est le mode conseillé pour présenter le projet. Il vérifie deux réponses d'instances Moniteurs distinctes, affiche le code de chaque demande Rate Limiter (`202` ou `429`), lit dans les logs Course les tentatives Retry réelles et montre l'ouverture/récupération du Circuit Breaker. Le script ajoute des données de démonstration et des événements Axon, mais ne supprime aucun volume. Sans pauses, lance `.\scripts\demo-soutenance.ps1`.
+`-PasAPas` affiche l'action et la preuve de chaque étape et attend Entrée pour continuer; c'est le mode conseillé pour présenter le projet. Il vérifie deux réponses d'instances Moniteurs distinctes, affiche le code de chaque demande Rate Limiter (`202` ou `429`), lit dans les logs Course les tentatives Retry réelles et montre l'ouverture/récupération du Circuit Breaker. Le script ajoute des données de démonstration et des événements Axon, mais ne supprime aucun volume. Sans pauses, lance `.\microservices\scripts\demo-soutenance.ps1`.
 
-Pour présenter individuellement les cinq scénarios de défaillance (arrêt, timeout, réponse distante invalide, coupure réseau et panne MySQL), utilise `.\scripts\demo-resilience.ps1 -PasAPas`. Le script attend Entrée avant chaque scénario, affiche les réponses observées pendant l'incident puis vérifie la récupération; il modifie temporairement des conteneurs et ne doit pas être exécuté en même temps que l'autre démonstration.
+Pour présenter individuellement les cinq scénarios de défaillance (arrêt, timeout, réponse distante invalide, coupure réseau et panne MySQL), utilise `.\microservices\scripts\demo-resilience.ps1 -PasAPas`. Le script attend Entrée avant chaque scénario, affiche les réponses observées pendant l'incident puis vérifie la récupération; il modifie temporairement des conteneurs et ne doit pas être exécuté en même temps que l'autre démonstration.
 
 ## 7. CQRS et Axon : le chemin des données
 
@@ -413,13 +419,13 @@ Depuis la racine du dépôt :
 
 ```powershell
 Set-Location C:\Users\user\Documents\gestion-station-skii\station-ski-microservices
-.\scripts\verify.ps1
+.\microservices\scripts\verify.ps1
 ```
 
 Pour lancer uniquement les tests frontend :
 
 ```powershell
-Set-Location .\frontend
+Set-Location .\front
 npm ci
 npm run test:ci
 npm run build
@@ -436,7 +442,7 @@ $env:SONAR_TOKEN = "votre-token"
 docker compose --profile quality run --rm sonar-scanner
 ```
 
-Le rapport couvre Java et TypeScript et importe les rapports JaCoCo et LCOV générés par `scripts\verify.ps1`. Consultez `frontend\README.md` pour le détail des étapes, les commandes Angular et les limites de la configuration locale. Ne commitez aucun jeton ni secret.
+Le rapport couvre Java et TypeScript et importe les rapports JaCoCo et LCOV générés par `scripts\verify.ps1`. Consultez `front\README.md` pour le détail des étapes, les commandes Angular et les limites de la configuration locale. Ne commitez aucun jeton ni secret.
 
 Pour arrêter les conteneurs sans effacer les données :
 

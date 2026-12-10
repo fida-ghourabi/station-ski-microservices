@@ -165,7 +165,7 @@ Un service s'enregistre sous un nom comme `instructor-service`. La Gateway utili
 
 ### Question 4 : où sont les réglages ?
 
-Les fichiers propres aux services sont dans `config-repo/`. Config Server les expose aux applications. Les valeurs d'environnement de Docker Compose, comme les mots de passe locaux, sont injectées au démarrage.
+Les fichiers propres aux services sont dans `microservices/config-repo/`. Config Server les expose aux applications. Les valeurs d'environnement de Docker Compose, comme les mots de passe locaux, sont injectées au démarrage.
 
 ---
 
@@ -185,19 +185,26 @@ Chaque sous-dossier a son propre `pom.xml`. Il ne prend que les dépendances né
 
 ```text
 station-ski-microservices/
+├── front/                         Interface Angular
+├── microservices/                 Services et outils associés
+│   ├── api-gateway/
+│   ├── config-repo/
+│   ├── config-server/
+│   ├── course-service/
+│   ├── discovery-server/
+│   ├── instructor-service/
+│   ├── piste-service/
+│   ├── mysql/
+│   ├── observability/
+│   ├── postman/
+│   └── scripts/
 ├── pom.xml
 ├── Dockerfile
 ├── docker-compose.yml
-├── config-repo/
-├── config-server/
-├── discovery-server/
-├── api-gateway/
-├── course-service/
-├── instructor-service/
-├── piste-service/
-├── mysql/
-├── observability/
-└── postman/
+├── sonar-project.properties
+├── README.md
+├── GUIDE_DEBUTANT.md
+└── GUIDE_SOUTENANCE.md
 ```
 
 ### Comment reconstruire cette étape
@@ -227,7 +234,7 @@ Sans serveur de configuration, chaque application doit porter ou dupliquer ses r
 ### Comment cela fonctionne
 
 1. `config-server/` est une application Spring Boot qui active le rôle Config Server.
-2. Dans Compose, le dossier `config-repo/` est monté en lecture seule dans le conteneur.
+2. Dans Compose, le dossier `microservices/config-repo/` est monté en lecture seule dans le conteneur.
 3. Chaque application cliente inclut `spring-cloud-starter-config`.
 4. Au démarrage, le client demande la configuration correspondant à son nom d'application.
 5. Config Server choisit le fichier correspondant, comme `course-service.yml`.
@@ -288,7 +295,7 @@ Si Cours et Moniteurs écrivent dans les mêmes tables, ils sont fortement attac
 - Moniteurs gère les moniteurs dans `instructor_db`.
 - Pistes gère les pistes dans `piste_db`.
 
-Le script `mysql/init/01-databases.sql` crée ces schémas et donne les droits à l'utilisateur local. Un seul serveur MySQL contient donc trois espaces de données isolés logiquement.
+Le script `microservices/mysql/init/01-databases.sql` crée ces schémas et donne les droits à l'utilisateur local. Un seul serveur MySQL contient donc trois espaces de données isolés logiquement.
 
 ### Comment une application accède à sa base
 
@@ -521,7 +528,7 @@ Les applications utilisent notamment :
 
 ### Prometheus et Grafana
 
-1. Le fichier `observability/prometheus.yml` indique les services à surveiller.
+1. Le fichier `microservices/observability/prometheus.yml` indique les services à surveiller.
 2. Prometheus interroge périodiquement leurs endpoints de métriques.
 3. Grafana utilise Prometheus comme source de données.
 4. Le dashboard provisionné présente les mesures HTTP disponibles.
@@ -757,7 +764,7 @@ Le résultat attendu est `401 Unauthorized`, car cette requête volontaire ne tr
 ### 15.8 Tester avec Postman
 
 1. Ouvrez Postman.
-2. Importez `postman/station-ski-microservices.postman_collection.json`.
+2. Importez `microservices/postman/station-ski-microservices.postman_collection.json`.
 3. Choisissez `http://localhost:8080` comme Gateway et `local-demo-key` comme clé de démonstration.
 4. Exécutez les requêtes dans l'ordre des dossiers. Créez la piste avant les cours et ne la supprimez qu'après leur démonstration.
 5. Pour Cours, si la lecture a lieu avant la projection, attendez un peu puis relancez le `GET`.
@@ -819,7 +826,7 @@ docker compose start instructor-service
 
 ### 17.3 Comprendre les trois mécanismes de résilience
 
-Les valeurs de démonstration sont dans `config-repo/course-service.yml` :
+Les valeurs de démonstration sont dans `microservices/config-repo/course-service.yml` :
 
 - **Retry** : jusqu'à 3 tentatives au total, avec 500 ms entre les tentatives.
 - **Rate Limiter** : au plus 5 appels sur une fenêtre d'une seconde.
@@ -1011,16 +1018,17 @@ Une note complète ne peut pas être garantie par un guide : elle dépend de la 
 | [`pom.xml`](./pom.xml) | Modules Maven et versions communes. |
 | [`Dockerfile`](./Dockerfile) | Construction Maven puis image Java d'exécution pour un module. |
 | [`docker-compose.yml`](./docker-compose.yml) | Services, ports, dépendances, healthchecks et volumes locaux. |
-| [`config-repo/`](./config-repo/) | Configuration YAML reçue par les applications. |
-| [`config-server/`](./config-server/) | Application qui expose la configuration centralisée. |
-| [`discovery-server/`](./discovery-server/) | Application Eureka. |
-| [`api-gateway/`](./api-gateway/) | Routes et vérification de `X-API-Key`. |
-| [`course-service/`](./course-service/) | API Cours, Aggregate, commandes, événements, projection, requêtes et tests. |
-| [`instructor-service/`](./instructor-service/) | API et données des moniteurs. |
-| [`piste-service/`](./piste-service/) | API et données des pistes. |
-| [`mysql/init/`](./mysql/init/) | Création initiale des trois schémas. |
-| [`observability/`](./observability/) | Configuration Prometheus et provisioning Grafana. |
-| [`postman/`](./postman/) | Collection de requêtes de démonstration. |
+| [`microservices/config-repo/`](./microservices/config-repo/) | Configuration YAML reçue par les applications. |
+| [`front/`](./front/) | Interface Angular. |
+| [`microservices/config-server/`](./microservices/config-server/) | Application qui expose la configuration centralisée. |
+| [`microservices/discovery-server/`](./microservices/discovery-server/) | Application Eureka. |
+| [`microservices/api-gateway/`](./microservices/api-gateway/) | Routes et vérification de `X-API-Key`. |
+| [`microservices/course-service/`](./microservices/course-service/) | API Cours, Aggregate, commandes, événements, projection, requêtes et tests. |
+| [`microservices/instructor-service/`](./microservices/instructor-service/) | API et données des moniteurs. |
+| [`microservices/piste-service/`](./microservices/piste-service/) | API et données des pistes. |
+| [`microservices/mysql/init/`](./microservices/mysql/init/) | Création initiale des trois schémas. |
+| [`microservices/observability/`](./microservices/observability/) | Configuration Prometheus et provisioning Grafana. |
+| [`microservices/postman/`](./microservices/postman/) | Collection de requêtes de démonstration. |
 | [README](./README.md) | Résumé de l'architecture, consignes rapides et démonstration. |
 
 ---

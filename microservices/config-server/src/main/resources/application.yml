@@ -10,7 +10,7 @@ spring:
     config:
       server:
         native:
-          search-locations: ${CONFIG_REPO:file:./config-repo}
+          search-locations: ${CONFIG_REPO:file:./microservices/config-repo}
 
 management:
   endpoints:

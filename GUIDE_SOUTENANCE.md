@@ -154,7 +154,7 @@ docker compose logs --tail 80 piste-service
 La commande suivante effectue le contrôle préalable sans arrêter de service ni lancer de scénario de panne :
 
 ```powershell
-.\scripts\demo-resilience.ps1 -Preflight
+.\microservices\scripts\demo-resilience.ps1 -Preflight
 ```
 
 Résultat attendu : `[OK] Gateway and Course service preflight : HTTP 200`.
@@ -271,7 +271,7 @@ Prometheus doit être sain, Grafana doit retourner un JSON avec `"database":"ok"
 Quand les contrôles ci-dessus sont corrects :
 
 ```powershell
-.\scripts\demo-resilience.ps1 -Preflight
+.\microservices\scripts\demo-resilience.ps1 -Preflight
 ```
 
 Ce précontrôle vérifie les healthchecks Docker requis et un GET protégé sur Course. Il ne teste pas toutes les méthodes HTTP; le test de chaque méthode suit dans la section 5.
@@ -291,7 +291,7 @@ Une bonne démonstration peut se faire de deux façons :
 1. **Interface Angular** : plus visuelle pour créer et consulter les données.
 2. **Postman ou PowerShell** : plus précis pour afficher les méthodes HTTP et les codes `201`, `202`, `401`, `409` ou `503`.
 
-La collection Postman du projet se trouve dans `postman\station-ski-microservices.postman_collection.json`. Swagger est également disponible via la Gateway :
+La collection Postman du projet se trouve dans `microservices\postman\station-ski-microservices.postman_collection.json`. Swagger est également disponible via la Gateway :
 
 - Cours : <http://localhost:8080/swagger-ui.html>
 - Pistes : <http://localhost:8080/piste-docs/swagger-ui.html>
@@ -750,7 +750,7 @@ Ouvre <http://localhost:8761>. Eureka doit afficher les applications enregistré
 Depuis `station-ski-microservices\`, lance :
 
 ```powershell
-.\scripts\demo-soutenance.ps1 -PasAPas
+.\microservices\scripts\demo-soutenance.ps1 -PasAPas
 ```
 
 Le mode `-PasAPas` est recommandé devant le professeur : le script affiche l'objectif, l'action et la preuve attendue, puis attend que tu appuies sur Entrée avant chaque étape. Lis la ligne `[PREUVE]` ou `[OK]` après chaque action et explique ce qu'elle démontre. `Ctrl+C` permet d'interrompre le script.
@@ -758,7 +758,7 @@ Le mode `-PasAPas` est recommandé devant le professeur : le script affiche l'ob
 Pour exécuter le même parcours sans pauses :
 
 ```powershell
-.\scripts\demo-soutenance.ps1
+.\microservices\scripts\demo-soutenance.ps1
 ```
 
 Ne lance pas ce script en parallèle d'un autre scénario de résilience. Il ajoute des données horodatées dans MySQL/Axon. Il augmente temporairement le nombre d'instances Instructor et isole temporairement son réseau, puis restaure le nombre initial et le réseau à la fin. Les données créées restent dans les volumes.
@@ -785,7 +785,7 @@ L'endpoint `/api/instructors/instance` renvoie le nom de l'instance qui a répon
 
 ## 8. Montrer Retry, Rate Limiter et Circuit Breaker
 
-La configuration à montrer se trouve dans `config-repo\course-service.yml`. Les paramètres actuellement utilisés sont :
+La configuration à montrer se trouve dans `microservices\config-repo\course-service.yml`. Les paramètres actuellement utilisés sont :
 
 | Mécanisme | Réglage | Explication |
 |---|---|---|
@@ -814,10 +814,10 @@ Les événements de réessai sont écrits par `course-service\src\main\java\com\
 Le script complet est distinct du parcours rapide. Pour présenter chaque panne une par une, lance le mode interactif :
 
 ```powershell
-.\scripts\demo-resilience.ps1 -PasAPas
+.\microservices\scripts\demo-resilience.ps1 -PasAPas
 ```
 
-Appuie sur Entrée seulement après avoir expliqué l'action et la preuve attendue; chaque scénario affiche le résultat réellement observé pendant l'incident puis vérifie la récupération. `Ctrl+C` interrompt l'exécution. Sans pauses, utilise `.\scripts\demo-resilience.ps1`.
+Appuie sur Entrée seulement après avoir expliqué l'action et la preuve attendue; chaque scénario affiche le résultat réellement observé pendant l'incident puis vérifie la récupération. `Ctrl+C` interrompt l'exécution. Sans pauses, utilise `.\microservices\scripts\demo-resilience.ps1`.
 
 Lance-le depuis `station-ski-microservices\`, lorsque les services sont sains et seulement si l'enseignant demande les scénarios complets. Il arrête, met en pause ou isole temporairement des conteneurs; il est beaucoup plus long que la démonstration rapide. Ne lance pas les deux scripts en même temps.
 
@@ -840,7 +840,7 @@ Si le terminal s'arrête de façon inattendue, commence par vérifier l'état et
 ```powershell
 docker compose ps
 docker compose up -d
-.\scripts\demo-resilience.ps1 -Preflight
+.\microservices\scripts\demo-resilience.ps1 -Preflight
 ```
 
 Ne supprime pas les données pour résoudre une panne : **n'utilise pas `docker compose down -v`**. Cette commande efface les volumes de démonstration.
@@ -894,7 +894,7 @@ Ouvre <http://localhost:9411>, sélectionne un service et affiche une trace réc
 Depuis `station-ski-microservices\`, la commande recommandée est :
 
 ```powershell
-.\scripts\verify.ps1
+.\microservices\scripts\verify.ps1
 ```
 
 Elle installe les dépendances frontend avec `npm ci`, exécute les tests Angular, construit le frontend puis lance `mvn verify` pour tous les modules Java.
@@ -902,7 +902,7 @@ Elle installe les dépendances frontend avec `npm ci`, exécute les tests Angula
 Les commandes séparées sont :
 
 ```powershell
-Set-Location .\frontend
+Set-Location .\front
 npm ci
 npm run test:ci
 npm run build
@@ -921,12 +921,12 @@ Sur une machine avec peu de mémoire disponible pendant que Docker tourne, limit
 ```powershell
 $env:NG_BUILD_MAX_WORKERS = '1'
 $env:NODE_OPTIONS = '--max-old-space-size=512'
-.\scripts\verify.ps1
+.\microservices\scripts\verify.ps1
 Remove-Item Env:NG_BUILD_MAX_WORKERS -ErrorAction SilentlyContinue
 Remove-Item Env:NODE_OPTIONS -ErrorAction SilentlyContinue
 ```
 
-Dans cette copie active, la vérification complète Java `mvn -B verify` a réussi (**41 tests, 0 échec ni erreur**). Les tests frontend `npm run test:ci` ont aussi réussi (**12 tests**) et `npm run build` a produit le build de production. Relance `.\scripts\verify.ps1` après toute modification avant la soutenance; les résultats d'une autre copie du projet ne prouvent pas que celle-ci a été testée.
+Dans cette copie active, la vérification complète Java `mvn -B verify` a réussi (**41 tests, 0 échec ni erreur**). Les tests frontend `npm run test:ci` ont aussi réussi (**12 tests**) et `npm run build` a produit le build de production. Relance `.\microservices\scripts\verify.ps1` après toute modification avant la soutenance; les résultats d'une autre copie du projet ne prouvent pas que celle-ci a été testée.
 
 ## 12. Exécuter SonarQube et contrôler le Quality Gate
 
@@ -998,14 +998,14 @@ Prépare les pages et les fenêtres avant l'arrivée de l'enseignant. Le scénar
 - `CourseAggregate` : règles métier.
 - `CourseCreatedEvent` et Axon : événement.
 - `CourseProjection` puis `CourseQueryHandler` : lecture CQRS.
-- `config-repo\course-service.yml` : paramètres Resilience4j.
+- `microservices\config-repo\course-service.yml` : paramètres Resilience4j.
 
 ### 5. Lancer la démonstration rapide (3 à 5 minutes)
 
 Depuis `station-ski-microservices\` :
 
 ```powershell
-.\scripts\demo-soutenance.ps1
+.\microservices\scripts\demo-soutenance.ps1
 ```
 
 Suis le tableau de la section 7 : précontrôle, données de référence, CQRS/REST, Load Balancer, Rate Limiter, Retry/Circuit Breaker, puis remise en état. Lis les lignes `[PREUVE]`/`[OK]`, donne leur sens et laisse l'enseignant voir les codes HTTP et identifiants. Le script s'arrête avec une erreur explicite si le test n'observe aucun `429`; ne présente pas un autre code d'erreur comme une preuve du Rate Limiter.

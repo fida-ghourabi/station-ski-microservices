@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
-Push-Location (Join-Path $root 'frontend')
+Push-Location (Join-Path $root 'front')
 $originalNodeOptions = $env:NODE_OPTIONS
 if ([string]::IsNullOrWhiteSpace($originalNodeOptions)) {
     $env:NODE_OPTIONS = '--max-old-space-size=2048'

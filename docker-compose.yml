@@ -9,7 +9,7 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-station-local}
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+      - ./microservices/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
       interval: 5s
@@ -39,7 +39,7 @@ services:
     environment:
       CONFIG_REPO: file:/config-repo
     volumes:
-      - ./config-repo:/config-repo:ro
+      - ./microservices/config-repo:/config-repo:ro
     ports:
       - "8888:8888"
     healthcheck:
@@ -177,7 +177,7 @@ services:
   frontend:
     restart: always
     build:
-      context: ./frontend
+      context: ./front
       dockerfile: Dockerfile
     environment:
       API_GATEWAY_KEY: ${GATEWAY_API_KEY:-local-demo-key}
@@ -243,7 +243,7 @@ services:
     image: prom/prometheus:v2.55.1
     restart: always
     volumes:
-      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./microservices/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - "9090:9090"
     depends_on:
@@ -259,7 +259,7 @@ services:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-local-grafana-only}
     volumes:
-      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./microservices/observability/grafana/provisioning:/etc/grafana/provisioning:ro
     ports:
       - "3000:3000"
     depends_on:

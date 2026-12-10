@@ -11,12 +11,12 @@
     <name>Station Ski Microservices</name>
 
     <modules>
-        <module>config-server</module>
-        <module>discovery-server</module>
-        <module>api-gateway</module>
-        <module>instructor-service</module>
-        <module>course-service</module>
-        <module>piste-service</module>
+        <module>microservices/config-server</module>
+        <module>microservices/discovery-server</module>
+        <module>microservices/api-gateway</module>
+        <module>microservices/instructor-service</module>
+        <module>microservices/course-service</module>
+        <module>microservices/piste-service</module>
     </modules>
 
     <properties>
