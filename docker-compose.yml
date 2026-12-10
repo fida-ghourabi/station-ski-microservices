@@ -1,0 +1,282 @@
+services:
+  mysql:
+    image: mysql:8.0.33
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-local-root-only}
+      MYSQL_DATABASE: course_db
+      MYSQL_USER: ${MYSQL_USER:-station}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-station-local}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  axon-server:
+    image: axoniq/axonserver:4.6.11
+    hostname: axon-server
+    restart: always
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+    ports:
+      - "8024:8024"
+    volumes:
+      - axon_data:/axonserver/data
+      - axon_events:/axonserver/events
+
+  config-server:
+    restart: always
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: config-server
+    environment:
+      CONFIG_REPO: file:/config-repo
+    volumes:
+      - ./config-repo:/config-repo:ro
+    ports:
+      - "8888:8888"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8888/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  discovery-server:
+    restart: always
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: discovery-server
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8761/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  instructor-service:
+    restart: always
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: instructor-service
+    environment:
+      CONFIG_SERVER_URI: http://config-server:8888
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
+      INSTRUCTOR_DB_URL: jdbc:mysql://mysql:3306/instructor_db?createDatabaseIfNotExist=true&serverTimezone=UTC
+      MYSQL_USER: ${MYSQL_USER:-station}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-station-local}
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8082/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  piste-service:
+    restart: always
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: piste-service
+    environment:
+      CONFIG_SERVER_URI: http://config-server:8888
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
+      PISTE_DB_URL: jdbc:mysql://mysql:3306/piste_db?createDatabaseIfNotExist=true&serverTimezone=UTC
+      MYSQL_USER: ${MYSQL_USER:-station}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-station-local}
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8083/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  course-service:
+    restart: always
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: course-service
+    environment:
+      CONFIG_SERVER_URI: http://config-server:8888
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
+      COURSE_DB_URL: jdbc:mysql://mysql:3306/course_db?createDatabaseIfNotExist=true&serverTimezone=UTC
+      MYSQL_USER: ${MYSQL_USER:-station}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-station-local}
+      AXON_SERVER: axon-server:8124
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      axon-server:
+        condition: service_started
+      piste-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8081/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api-gateway:
+    restart: always
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: api-gateway
+    environment:
+      CONFIG_SERVER_URI: http://config-server:8888
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:-local-demo-key}
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  frontend:
+    restart: always
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      API_GATEWAY_KEY: ${GATEWAY_API_KEY:-local-demo-key}
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    ports:
+      - "4201:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8080/healthz | grep -q ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  sonarqube-db:
+    image: postgres:16-alpine
+    profiles: ["quality"]
+    restart: always
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:-sonar-local-only}
+      POSTGRES_DB: sonarqube
+    volumes:
+      - sonarqube_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonar -d sonarqube"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  sonarqube:
+    image: sonarqube:lts-community
+    profiles: ["quality"]
+    restart: always
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonarqube-db:5432/sonarqube
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:-sonar-local-only}
+    depends_on:
+      sonarqube-db:
+        condition: service_healthy
+    ports:
+      - "9001:9000"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+
+  sonar-scanner:
+    image: sonarsource/sonar-scanner-cli:latest
+    profiles: ["quality"]
+    depends_on:
+      sonarqube:
+        condition: service_started
+    environment:
+      SONAR_HOST_URL: http://sonarqube:9000
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+    working_dir: /usr/src
+    volumes:
+      - ./:/usr/src
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: always
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - course-service
+      - instructor-service
+      - piste-service
+      - api-gateway
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    restart: always
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-local-grafana-only}
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+  zipkin:
+    image: openzipkin/zipkin:3.5.1
+    hostname: zipkin
+    restart: always
+    ports:
+      - "9411:9411"
+
+volumes:
+  mysql_data:
+  axon_data:
+  axon_events:
+  sonarqube_db_data:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
