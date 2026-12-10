@@ -1,0 +1,9 @@
+.git
+.idea
+.env
+**/target
+**/logs
+**/node_modules
+**/dist
+**/.angular
+**/coverage
