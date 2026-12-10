@@ -1,0 +1,14 @@
+server:
+  port: 8082
+
+spring:
+  datasource:
+    url: ${INSTRUCTOR_DB_URL:jdbc:mysql://mysql:3306/instructor_db?createDatabaseIfNotExist=true&serverTimezone=UTC}
+    username: ${MYSQL_USER:station}
+    password: ${MYSQL_PASSWORD:station-local}
+    hikari:
+      connection-timeout: 2000
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false

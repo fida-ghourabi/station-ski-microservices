@@ -1,0 +1,22 @@
+server:
+  port: 8083
+
+spring:
+  datasource:
+    url: ${PISTE_DB_URL:jdbc:mysql://mysql:3306/piste_db?createDatabaseIfNotExist=true&serverTimezone=UTC}
+    username: ${MYSQL_USER:station}
+    password: ${MYSQL_PASSWORD:station-local}
+    hikari:
+      connection-timeout: 2000
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+springdoc:
+  api-docs:
+    path: /piste-docs/v3/api-docs
+  swagger-ui:
+    path: /piste-docs/swagger-ui.html
+    config-url: /piste-docs/v3/api-docs/swagger-config
+    url: /piste-docs/v3/api-docs

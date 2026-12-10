@@ -1,0 +1,10 @@
+apiVersion: 1
+
+providers:
+  - name: Station Ski
+    orgId: 1
+    folder: Station Ski
+    type: file
+    disableDeletion: true
+    options:
+      path: /etc/grafana/provisioning/dashboards

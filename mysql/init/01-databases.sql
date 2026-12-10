@@ -1,0 +1,7 @@
+CREATE DATABASE IF NOT EXISTS course_db;
+CREATE DATABASE IF NOT EXISTS instructor_db;
+CREATE DATABASE IF NOT EXISTS piste_db;
+GRANT ALL PRIVILEGES ON course_db.* TO 'station'@'%';
+GRANT ALL PRIVILEGES ON instructor_db.* TO 'station'@'%';
+GRANT ALL PRIVILEGES ON piste_db.* TO 'station'@'%';
+FLUSH PRIVILEGES;

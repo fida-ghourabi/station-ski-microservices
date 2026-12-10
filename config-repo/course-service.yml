@@ -1,0 +1,95 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: ${COURSE_DB_URL:jdbc:mysql://mysql:3306/course_db?createDatabaseIfNotExist=true&serverTimezone=UTC}
+    username: ${MYSQL_USER:station}
+    password: ${MYSQL_PASSWORD:station-local}
+    hikari:
+      connection-timeout: 2000
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+axon:
+  axonserver:
+    servers: ${AXON_SERVER:axon-server:8124}
+
+feign:
+  client:
+    config:
+      instructor-service:
+        connectTimeout: 1000
+        readTimeout: 5000
+      piste-service:
+        connectTimeout: 1000
+        readTimeout: 5000
+
+resilience4j:
+  retry:
+    retryAspectOrder: 2
+    instances:
+      instructorService:
+        maxAttempts: 4
+        waitDuration: 500ms
+        retryExceptions:
+          - feign.FeignException
+          - feign.RetryableException
+          - java.net.ConnectException
+        ignoreExceptions:
+          - feign.FeignException$NotFound
+          - feign.codec.DecodeException
+      pisteService:
+        maxAttempts: 4
+        waitDuration: 500ms
+        retryExceptions:
+          - feign.FeignException
+          - feign.RetryableException
+          - java.net.ConnectException
+        ignoreExceptions:
+          - feign.FeignException$NotFound
+          - feign.codec.DecodeException
+  ratelimiter:
+    instances:
+      instructorService:
+        limitForPeriod: 5
+        limitRefreshPeriod: 1s
+        timeoutDuration: 0
+      pisteService:
+        limitForPeriod: 5
+        limitRefreshPeriod: 1s
+        timeoutDuration: 0
+  circuitbreaker:
+    circuitBreakerAspectOrder: 1
+    instances:
+      instructorService:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+        registerHealthIndicator: true
+        ignoreExceptions:
+          - feign.FeignException$NotFound
+          - io.github.resilience4j.ratelimiter.RequestNotPermitted
+      pisteService:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+        registerHealthIndicator: true
+        ignoreExceptions:
+          - feign.FeignException$NotFound
+          - io.github.resilience4j.ratelimiter.RequestNotPermitted
+          - com.example.station.course.piste.PisteVerificationService$PisteClosedException
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    config-url: /v3/api-docs/swagger-config
+    url: /v3/api-docs

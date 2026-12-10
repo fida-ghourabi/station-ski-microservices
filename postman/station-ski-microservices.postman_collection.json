@@ -1,0 +1,526 @@
+{
+  "info": {
+    "_postman_id": "c1be5a03-e8ea-4fef-a62d-2934c8ed0e49",
+    "name": "Station Ski - Microservices",
+    "description": "Parcours de vérification des trois microservices métier. Lance les requêtes dans l'ordre et conserve la clé de démonstration locale.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "apiKey",
+      "value": "local-demo-key"
+    },
+    {
+      "key": "instructorId",
+      "value": ""
+    },
+    {
+      "key": "courseId",
+      "value": ""
+    },
+    {
+      "key": "pisteId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Moniteurs",
+      "item": [
+        {
+          "name": "Créer un moniteur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nadia Exemple\"\n}"
+            },
+            "url": "{{baseUrl}}/api/instructors"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le moniteur est créé', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const instructor = pm.response.json();",
+                  "  pm.expect(instructor.id).to.be.a('number');",
+                  "  pm.collectionVariables.set('instructorId', instructor.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vérifier la réplique qui répond (répéter plusieurs fois pour observer l'équilibrage)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/instructors/instance"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le service Moniteur répond', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().instance).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pistes",
+      "item": [
+        {
+          "name": "Créer une piste",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('pisteName', 'Piste Postman ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La piste est créée avec un identifiant', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const piste = pm.response.json();",
+                  "  pm.expect(piste.id).to.be.a('number');",
+                  "  pm.collectionVariables.set('pisteId', piste.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{pisteName}}\",\n  \"difficulty\": \"GREEN\",\n  \"lengthKm\": 3.50,\n  \"slopePercent\": 12,\n  \"open\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/pistes"
+          }
+        },
+        {
+          "name": "Lister les pistes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pistes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La liste des pistes est retournée', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consulter la piste créée",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pistes/{{pisteId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La piste demandée est retournée', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('pisteId')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier la piste",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Piste Postman modifiée\",\n  \"difficulty\": \"BLUE\",\n  \"lengthKm\": 4.25,\n  \"slopePercent\": 14,\n  \"open\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/pistes/{{pisteId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La piste est modifiée', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().difficulty).to.eql('BLUE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cours (CQRS / Axon)",
+      "item": [
+        {
+          "name": "Créer un cours",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ski débutant Postman\",\n  \"level\": 1,\n  \"type\": \"INDIVIDUAL\",\n  \"support\": \"SKI\",\n  \"price\": 45.00,\n  \"instructorId\": {{instructorId}},\n  \"pisteId\": {{pisteId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/courses"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La commande Cours est acceptée', function () {",
+                  "  pm.response.to.have.status(202);",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result.courseId).to.be.a('string');",
+                  "  pm.collectionVariables.set('courseId', result.courseId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lire le cours (attendre un instant après sa création)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/courses/{{courseId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le modèle de lecture du cours est disponible', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().courseId).to.eql(pm.collectionVariables.get('courseId'));",
+                  "  pm.expect(pm.response.json().pisteId).to.eql(Number(pm.collectionVariables.get('pisteId')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier le prix du cours",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 50.00\n}"
+            },
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/price"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La commande de changement de prix est acceptée', function () {",
+                  "  pm.response.to.have.status(202);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Archiver le cours",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/courses/{{courseId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La commande d’archivage est acceptée', function () {",
+                  "  pm.response.to.have.status(202);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fermer la piste du cours",
+                "request": {
+                  "method": "PUT",
+                  "header": [
+                    {
+                      "key": "X-API-Key",
+                      "value": "{{apiKey}}"
+                    },
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"name\": \"Piste Postman modifiée\",\n  \"difficulty\": \"BLUE\",\n  \"lengthKm\": 4.25,\n  \"slopePercent\": 14,\n  \"open\": false\n}"
+                  },
+                  "url": "{{baseUrl}}/api/pistes/{{pisteId}}"
+                },
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "type": "text/javascript",
+                      "exec": [
+                        "pm.test('La piste est fermée', function () {",
+                        "  pm.response.to.have.status(200);",
+                        "  pm.expect(pm.response.json().open).to.eql(false);",
+                        "});"
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Refuser un cours sur piste fermée",
+                "request": {
+                  "method": "POST",
+                  "header": [
+                    {
+                      "key": "X-API-Key",
+                      "value": "{{apiKey}}"
+                    },
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"name\": \"Cours refusé sur piste fermée\",\n  \"level\": 1,\n  \"type\": \"INDIVIDUAL\",\n  \"support\": \"SKI\",\n  \"price\": 45.00,\n  \"instructorId\": {{instructorId}},\n  \"pisteId\": {{pisteId}}\n}"
+                  },
+                  "url": "{{baseUrl}}/api/courses"
+                },
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "type": "text/javascript",
+                      "exec": [
+                        "pm.test('La création est refusée car la piste est fermée', function () {",
+                        "  pm.response.to.have.status(409);",
+                        "});"
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Rouvrir la piste",
+                "request": {
+                  "method": "PUT",
+                  "header": [
+                    {
+                      "key": "X-API-Key",
+                      "value": "{{apiKey}}"
+                    },
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"name\": \"Piste Postman modifiée\",\n  \"difficulty\": \"BLUE\",\n  \"lengthKm\": 4.25,\n  \"slopePercent\": 14,\n  \"open\": true\n}"
+                  },
+                  "url": "{{baseUrl}}/api/pistes/{{pisteId}}"
+                },
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "type": "text/javascript",
+                      "exec": [
+                        "pm.test('La piste est rouverte', function () {",
+                        "  pm.response.to.have.status(200);",
+                        "  pm.expect(pm.response.json().open).to.eql(true);",
+                        "});"
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Supprimer la piste créée (après le test des cours)",
+                "request": {
+                  "method": "DELETE",
+                  "header": [
+                    {
+                      "key": "X-API-Key",
+                      "value": "{{apiKey}}"
+                    }
+                  ],
+                  "url": "{{baseUrl}}/api/pistes/{{pisteId}}"
+                },
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "type": "text/javascript",
+                      "exec": [
+                        "pm.test('La piste est supprimée après les tests de relation', function () {",
+                        "  pm.response.to.have.status(204);",
+                        "});"
+                      ]
+                    }
+                  }
+                ]
+              }
+      ]
+    },
+    {
+      "name": "Sécurité Gateway",
+      "item": [
+        {
+          "name": "Requête sans clé (attendu : 401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/pistes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La Gateway refuse une requête sans clé', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

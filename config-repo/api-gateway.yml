@@ -1,0 +1,31 @@
+server:
+  port: 8080
+
+station:
+  gateway:
+    api-key: ${GATEWAY_API_KEY:local-demo-key}
+
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: course-service
+          uri: lb://course-service
+          predicates:
+            - Path=/api/courses/**
+        - id: instructor-service
+          uri: lb://instructor-service
+          predicates:
+            - Path=/api/instructors/**
+        - id: piste-service
+          uri: lb://piste-service
+          predicates:
+            - Path=/api/pistes/**
+        - id: piste-openapi
+          uri: lb://piste-service
+          predicates:
+            - Path=/piste-docs/**
+        - id: course-openapi
+          uri: lb://course-service
+          predicates:
+            - Path=/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
